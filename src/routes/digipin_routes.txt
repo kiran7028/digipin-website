@@ -1,0 +1,310 @@
+/**
+ * ==========================================
+ * DIGIPIN API ROUTES MODULE
+ * ==========================================
+ * DEFINITION: This file defines all HTTP endpoints for the DIGIPIN service.
+ * MEANING: Routes handle requests from clients and return encoded/decoded GPS coordinates.
+ * USAGE: Provides 4 API endpoints (2 for encoding, 2 for decoding - via POST and GET).
+ * ANALOGY: Like a postal service with different counters:
+ *   - Encode counter: takes full address → returns postal code
+ *   - Decode counter: takes postal code → returns full address
+ *   - Express windows (POST): faster, more secure, data in envelope
+ *   - Standard windows (GET): slower, visible, data on postcard
+ */
+
+// ==========================================
+// IMPORTS & ROUTER SETUP
+// ==========================================
+
+/**
+ * EXPRESS Framework
+ * DEFINITION: Node.js web server framework for handling HTTP requests
+ * USAGE: Provides tools to create routes and manage HTTP communication
+ * ANALOGY: The "building structure" that holds all our API services
+ */
+const express = require('express');
+
+/**
+ * ROUTER Object
+ * DEFINITION: Mini Express application for grouping related routes
+ * MEANING: Separates DIGIPIN routes from other app routes
+ * USAGE: Allows this router to be mounted at /api/digipin in main app
+ * ANALOGY: Creating a separate "department" that handles all DIGIPIN requests,
+ *          which can then be plugged into the main "company" (app.js)
+ */
+const router = express.Router();
+
+/**
+ * DIGIPIN Functions - Core Business Logic
+ * DEFINITION: Two key functions that perform coordinate encoding/decoding
+ * 
+ * getDigiPin(latitude, longitude)
+ *   MEANING: Converts GPS coordinates into a short alphanumeric code
+ *   USAGE: Transforms (40.7128, -74.0060) into "DG7Z9KM" format
+ *   ANALOGY: Barcode generator that creates codes from location data
+ * 
+ * getLatLngFromDigiPin(digipin)
+ *   MEANING: Reverses the process - decodes code back to coordinates
+ *   USAGE: Transforms "DG7Z9KM" back into (40.7128, -74.0060)
+ *   ANALOGY: Barcode scanner that reads codes to get original data
+ */
+
+
+// ==========================================
+// POST /ENCODE - Coordinates to Code (Express Window)
+// ==========================================
+/**
+ * POST /encode
+ * DEFINITION: HTTP POST endpoint that encodes GPS coordinates into DigiPin code
+ * MEANING: Takes location coordinates from request body and returns a code
+ * USAGE: Used when sending sensitive/structured coordinate data
+ * HTTP METHOD: POST - Data in request body, more secure, not bookmarkable
+ * ANALOGY: Sending sealed envelope with address, getting postal code back
+ * 
+ * REQUEST EXAMPLE:
+ *   POST http://localhost:3000/api/digipin/encode
+ *   Body: {"latitude": 40.7128, "longitude": -74.0060}
+ * 
+ * RESPONSE SUCCESS (HTTP 200):
+ *   {"digipin": "DG7Z9KM"}
+ * 
+ * RESPONSE ERROR (HTTP 400):
+ *   {"error": "Latitude must be between -90 and 90"}
+ * 
+ * STEP 1: Extract coordinates from request body
+ *   const { latitude, longitude } = req.body;
+ *   DEFINITION: Destructuring - pulls latitude and longitude from JSON body
+ *   MEANING: Opens the request envelope to get address coordinates
+ *   ANALOGY: Opening sealed envelope to extract the address written inside
+ * 
+ * STEP 2: Try to encode with error handling
+ *   try { ... } catch(e) { ... }
+ *   DEFINITION: try-catch block prevents server crash if encoding fails
+ *   MEANING: Safely attempt encoding; if it fails, handle gracefully
+ *   ANALOGY: Safety net - if acrobat falls, net catches them instead of crash
+ * 
+ * STEP 2A: Call DigiPin encoding function
+ *   const code = getDigiPin(latitude, longitude);
+ *   DEFINITION: Passes coordinates to encoding algorithm
+ *   MEANING: Converts (40.7128, -74.0060) → "DG7Z9KM"
+ *   ANALOGY: Running address through postal code machine
+ * 
+ * STEP 2B: Send success response
+ *   res.json({ digipin: code });
+ *   DEFINITION: Returns encoded code as JSON with HTTP 200 (success)
+ *   MEANING: Seals result in envelope and hands to customer
+ *   ANALOGY: Postal clerk hands customer their postal code
+ * 
+ * STEP 3: Handle any errors
+ *   res.status(400).json({ error: e.message });
+ *   DEFINITION: Sets HTTP 400 status (Bad Request) and sends error message
+ *   MEANING: Tells client what went wrong with their request
+ *   STATUS 400: "You (client) sent invalid data"
+ *   ANALOGY: Postal clerk says "Invalid address, can't create code"
+ */
+
+
+// ==========================================
+// POST /DECODE - Code to Coordinates (Express Window)
+// ==========================================
+/**
+ * POST /decode
+ * DEFINITION: HTTP POST endpoint that decodes DigiPin code into GPS coordinates
+ * MEANING: Reverses encoding - takes code and returns location coordinates
+ * USAGE: Used when sending code to retrieve original coordinates
+ * HTTP METHOD: POST - Data in request body, more secure
+ * ANALOGY: Giving postal code to postal clerk, getting full address back
+ * 
+ * REQUEST EXAMPLE:
+ *   POST http://localhost:3000/api/digipin/decode
+ *   Body: {"digipin": "DG7Z9KM"}
+ * 
+ * RESPONSE SUCCESS (HTTP 200):
+ *   {"latitude": 40.7128, "longitude": -74.0060}
+ * 
+ * RESPONSE ERROR (HTTP 400):
+ *   {"error": "Invalid DigiPin code"}
+ * 
+ * STEP 1: Extract DigiPin code from request body
+ *   const { digipin } = req.body;
+ *   DEFINITION: Destructuring - pulls digipin code from JSON body
+ *   MEANING: Opens request envelope to get the postal code
+ *   ANALOGY: Opening sealed envelope to extract postal code
+ * 
+ * STEP 2: Try to decode with error handling
+ *   try { ... } catch(e) { ... }
+ *   DEFINITION: try-catch block prevents crashes from invalid codes
+ *   MEANING: Safely attempt decoding; handle errors gracefully
+ *   ANALOGY: Safety net catches errors instead of crashing
+ * 
+ * STEP 2A: Call DigiPin decoding function
+ *   const coords = getLatLngFromDigiPin(digipin);
+ *   DEFINITION: Passes code to decoding algorithm
+ *   MEANING: Converts "DG7Z9KM" → {latitude: 40.7128, longitude: -74.0060}
+ *   ANALOGY: Running postal code through address lookup machine
+ * 
+ * STEP 2B: Send success response
+ *   res.json(coords);
+ *   DEFINITION: Returns decoded coordinates as JSON with HTTP 200 (success)
+ *   MEANING: Returns latitude and longitude that were encoded in the code
+ *   ANALOGY: Clerk hands customer the decoded address
+ * 
+ * STEP 3: Handle any errors
+ *   res.status(400).json({ error: e.message });
+ *   DEFINITION: Sets HTTP 400 status and sends error explanation
+ *   MEANING: Tells client their code was invalid or corrupted
+ *   ANALOGY: Clerk says "That postal code is unrecognizable"
+ */
+router.post('/decode', (req, res) => { const { digipin } = req.body; try { const coords = getLatLngFromDigiPin(digipin); res.json(coords); } catch (e) { res.status(400).json({ error: e.message }); } });
+
+// ==========================================
+// GET /ENCODE - Coordinates to Code (Standard Window)
+// ==========================================
+/**
+ * GET /encode
+ * DEFINITION: HTTP GET endpoint for encoding coordinates via URL query parameters
+ * MEANING: Alternative to POST /encode using URL parameters instead of body
+ * USAGE: Used for simple requests, bookmarkable, parameters visible in URL
+ * HTTP METHOD: GET - Data in URL query string, less secure, bookmarkable
+ * ANALOGY: Writing request on public postcard vs sealed envelope
+ * 
+ * REQUEST EXAMPLE:
+ *   GET http://localhost:3000/api/digipin/encode?latitude=40.7128&longitude=-74.0060
+ * 
+ * RESPONSE SUCCESS (HTTP 200):
+ *   {"digipin": "DG7Z9KM"}
+ * 
+ * RESPONSE ERROR (HTTP 400):
+ *   {"error": "Invalid coordinates"}
+ * 
+ * DIFFERENCE FROM POST /encode:
+ *   POST: Data in body    → More secure, longer values OK, not bookmarkable
+ *   GET:  Data in URL     → Less secure, URL length limited, bookmarkable
+ * 
+ * STEP 1: Extract coordinates from URL query parameters
+ *   const { latitude, longitude } = req.query;
+ *   DEFINITION: Destructuring - pulls parameters from ?latitude=40.7128&longitude=-74.0060
+ *   MEANING: Reads address coordinates from the URL query string
+ *   ANALOGY: Reading request written on a public postcard
+ *   IMPORTANT: Query parameters are ALWAYS strings! "40.7128" is text, not number
+ * 
+ * STEP 2A: Convert strings to numbers and encode
+ *   const code = getDigiPin(parseFloat(latitude), parseFloat(longitude));
+ *   parseFloat() DEFINITION: Converts text string to decimal number
+ *   MEANING: Changes "40.7128" (text) → 40.7128 (number)
+ *   USAGE: Needed because URL parameters are always strings
+ *   ANALOGY: Reading handwritten number and understanding it as a quantity
+ *   EXAMPLES:
+ *     parseFloat("40.7128") → 40.7128 (success)
+ *     parseFloat("-74.0060") → -74.0060 (negative number)
+ *     parseFloat("40.71North") → 40.71 (takes first number part)
+ *     parseFloat("abc") → NaN (Not a Number - invalid)
+ * 
+ * STEP 2B: Send success response
+ *   res.json({ digipin: code });
+ *   DEFINITION: Returns encoded DigiPin code as JSON
+ *   MEANING: Successfully converted coordinates to code
+ * 
+ * STEP 3: Handle any errors
+ *   res.status(400).json({ error: e.message });
+ *   DEFINITION: Sends HTTP 400 status with error explanation
+ *   COMMON ERRORS:
+ *     - Missing latitude/longitude parameters
+ *     - Non-numeric values provided
+ *     - Coordinates out of valid range
+ */
+router.get('/encode', (req, res) => {
+    const { latitude, longitude } = req.query;
+    try {
+      const code = getDigiPin(parseFloat(latitude), parseFloat(longitude));
+      res.json({ digipin: code });
+    } catch (e) {
+      res.status(400).json({ error: e.message });
+    }
+  });
+  
+// ==========================================
+// GET /DECODE - Code to Coordinates (Standard Window)
+// ==========================================
+/**
+ * GET /decode
+ * DEFINITION: HTTP GET endpoint for decoding codes via URL query parameters
+ * MEANING: Alternative to POST /decode using URL parameters instead of body
+ * USAGE: Used for simple lookups, bookmarkable, less secure than POST
+ * HTTP METHOD: GET - Data in URL, visible in browser history
+ * ANALOGY: Looking up address on a public directory board
+ * 
+ * REQUEST EXAMPLE:
+ *   GET http://localhost:3000/api/digipin/decode?digipin=DG7Z9KM
+ * 
+ * RESPONSE SUCCESS (HTTP 200):
+ *   {"latitude": 40.7128, "longitude": -74.0060}
+ * 
+ * RESPONSE ERROR (HTTP 400):
+ *   {"error": "Invalid DigiPin code"}
+ * 
+ * DIFFERENCE FROM POST /decode:
+ *   POST: Data in body    → More secure
+ *   GET:  Data in URL     → Less secure, but bookmarkable
+ * 
+ * STEP 1: Extract DigiPin code from URL query parameter
+ *   const { digipin } = req.query;
+ *   DEFINITION: Destructuring - pulls code from ?digipin=DG7Z9KM
+ *   MEANING: Reads postal code from the URL query string
+ *   ANALOGY: Reading code written on a public directory
+ *   NOTE: Unlike latitude/longitude, no parseFloat() needed
+ *         Code is a string both in URL and in the function
+ * 
+ * STEP 2A: Call decoding function
+ *   const coords = getLatLngFromDigiPin(digipin);
+ *   DEFINITION: Passes code to decoding algorithm
+ *   MEANING: Converts "DG7Z9KM" → {latitude: 40.7128, longitude: -74.0060}
+ *   ANALOGY: Looking up postal code in address book
+ * 
+ * STEP 2B: Send decoded coordinates
+ *   res.json(coords);
+ *   DEFINITION: Returns latitude and longitude as JSON
+ *   MEANING: Successfully decoded the code to coordinates
+ * 
+ * STEP 3: Handle any errors
+ *   res.status(400).json({ error: e.message });
+ *   DEFINITION: Sends HTTP 400 status with error message
+ *   MEANING: Tells client the decode failed
+ *   COMMON ERRORS:
+ *     - Missing digipin parameter
+ *     - Invalid code format
+ *     - Corrupted or unrecognized code
+ */
+router.get('/decode', (req, res) => {
+    const { digipin } = req.query;
+    try {
+      const coords = getLatLngFromDigiPin(digipin);
+      res.json(coords);
+    } catch (e) {
+      res.status(400).json({ error: e.message });
+    }
+  });
+
+// ==========================================
+// EXPORT ROUTER FOR USE IN APP.JS
+// ==========================================
+/**
+ * MODULE EXPORT
+ * CODE: module.exports = router;
+ * DEFINITION: Makes this router available to other files (especially app.js)
+ * MEANING: Packages all four routes as a reusable module
+ * USAGE: app.js imports this router and mounts it at /api/digipin
+ * 
+ * FLOW IN app.js:
+ *   const digipinRoutes = require('./routes/digipin.routes');
+ *   app.use('/api/digipin', digipinRoutes);
+ * 
+ * RESULT: All routes become accessible at:
+ *   POST /api/digipin/encode
+ *   POST /api/digipin/decode
+ *   GET /api/digipin/encode
+ *   GET /api/digipin/decode
+ * 
+ * ANALOGY: Exporting a "service department" that gets plugged into the main company
+ */
+module.exports = router;

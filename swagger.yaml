@@ -1,27 +1,155 @@
+# ==========================================
+# SWAGGER/OPENAPI 3.0.0 SPECIFICATION
+# ==========================================
+# DIGIPIN API DOCUMENTATION FILE
+# 
+# DEFINITION: This file contains the complete OpenAPI specification for the DIGIPIN API.
+# It describes all endpoints, request/response formats, and parameters in a machine-readable format.
+#
+# MEANING: This file is used by Swagger UI to generate interactive API documentation
+# that developers can use to understand and test the API without reading code.
+#
+# PURPOSE: Provides standardized, machine-readable API documentation that can be:
+#   1. Displayed in interactive Swagger UI at /api-docs
+#   2. Parsed by code generation tools
+#   3. Used for API testing and validation
+#   4. Shared with API consumers
+#
+# ANALOGY: Like a restaurant menu that shows:
+#   - What dishes are available (endpoints)
+#   - What ingredients each needs (request parameters)
+#   - What you'll get when you order (responses)
+#   - Prices and availability (success/error codes)
+#
+# LOCATION: Project root → swagger.yaml
+# LOADED BY: app.js uses yaml parser to load this file and display in Swagger UI
+# FORMAT: YAML (Yet Another Markup Language) - human-friendly data format
+
+# ==========================================
+# OPENAPI VERSION
+# ==========================================
+# CODE: openapi: 3.0.0
+# DEFINITION: Specifies which version of OpenAPI specification this file follows
+# MEANING: Tells Swagger UI how to parse and display this documentation
+# VERSION HISTORY:
+#   - 3.0.0 = Latest standard, most features (recommended)
+#   - 2.0   = Legacy format (Swagger 2.0)
+#   - 3.1.0 = Newest extension
+# CURRENT: 3.0.0 is the modern, widely-supported standard
 openapi: 3.0.0
+
+# ==========================================
+# API METADATA INFORMATION
+# ==========================================
+# DEFINITION: Header information that identifies and describes the API
+# MEANING: Basic info displayed on Swagger UI page
+# ANALOGY: Like the book cover - title, author, description all in one place
 info:
+  # API Display Name (shown in Swagger UI)
+  # MEANING: The name users see when they visit /api-docs
   title: DIGIPIN API
+  
+  # API Functionality Description
+  # MEANING: One-line summary of what this API does
+  # USAGE: Displayed under the title in Swagger UI
   description: Encode and decode DIGIPIN based on latitude and longitude
+  
+  # API Version Number
+  # MEANING: Which version of the API documentation this is
+  # FORMAT: Follows semantic versioning (MAJOR.MINOR.PATCH)
+  # USAGE: Important for API versioning and backward compatibility
   version: 1.0.0
+
+# ==========================================
+# SERVER INFORMATION
+# ==========================================
+# DEFINITION: Where the API can be accessed from
+# MEANING: The base URL for all endpoints
+# ANALOGY: The street address where the restaurant is located
+# PURPOSE: Tells Swagger UI what host/port to connect to when testing endpoints
+#
+# EXAMPLE: If this is http://localhost:5000/api
+#   Then POST /digipin/encode becomes:
+#   POST http://localhost:5000/api/digipin/encode
 servers:
+  # Development Server
   - url: http://localhost:5000/api
 
+# ==========================================
+# API ENDPOINTS SPECIFICATION
+# ==========================================
+# DEFINITION: Complete definition of all available endpoints
+# MEANING: What operations developers can perform with this API
+# STRUCTURE: Grouped by path, then by HTTP method
+# ANALOGY: Restaurant menu sections (appetizers, mains, desserts)
+#   - Paths = Food categories
+#   - HTTP methods = Individual dishes
+#   - Request Body = What you order
+#   - Response = What you receive
 paths:
+
+  # ==========================================
+  # ENDPOINT: /digipin/encode
+  # ==========================================
+  # PURPOSE: Convert GPS coordinates to DIGIPIN code
+  # TYPICAL USE: "I have latitude 28.7041, longitude 77.1025, what's the DIGIPIN?"
+  # RESPONSE: {digipin: "FK32-43QJ79"}
   /digipin/encode:
+    
+    # ==========================================
+    # METHOD: POST (Sending data in body)
+    # ==========================================
+    # DEFINITION: POST method for encoding with data in request body
+    # MEANING: More secure, suitable for sensitive or structured data
+    # USAGE: When you want to send complete coordinate object
+    # ADVANTAGE: Not visible in URL, longer values allowed
+    # ANALOGY: Handing a sealed envelope with your address inside
     post:
+      # Brief name for this operation
+      # MEANING: Display name in Swagger UI
       summary: Encode lat/lon into DIGIPIN
+      
+      # =========================================
+      # REQUEST BODY SPECIFICATION
+      # =========================================
+      # DEFINITION: What data the client must send to this endpoint
+      # MEANING: The ingredients the server expects
+      # REQUIRED: True = Client must provide this data
       requestBody:
         required: true
+        
+        # Data Format: Only accepting application/json
+        # MEANING: Expects JSON format data
+        # EXAMPLE: {"latitude": 28.7041, "longitude": 77.1025}
         content:
           application/json:
+            # Define the structure of the JSON data expected
             schema:
               type: object
               properties:
+                # Field 1: Latitude (required)
+                # DEFINITION: Geographic latitude coordinate
+                # RANGE: -90 to +90 degrees
+                # MEANING: North-South position on Earth
+                # EXAMPLE: 28.7041 (New Delhi)
                 latitude:
                   type: number
+                # Field 2: Longitude (required)
+                # DEFINITION: Geographic longitude coordinate
+                # RANGE: -180 to +180 degrees
+                # MEANING: East-West position on Earth
+                # EXAMPLE: 77.1025 (New Delhi)
                 longitude:
                   type: number
+      
+      # =========================================
+      # RESPONSE SPECIFICATION
+      # =========================================
+      # DEFINITION: What the server returns to the client
+      # MEANING: Possible outcomes of calling this endpoint
       responses:
+        # Success Response (HTTP 200 OK)
+        # MEANING: Request succeeded, DIGIPIN successfully encoded
         '200':
           description: Successfully encoded DIGIPIN
           content:
@@ -29,23 +157,52 @@ paths:
               schema:
                 type: object
                 properties:
+                  # Returns the encoded DIGIPIN code
+                  # FORMAT: Like "FK32-43QJ79" (10 chars with hyphens)
                   digipin:
                     type: string
+        # Error Response (HTTP 400 Bad Request)
+        # MEANING: Input was invalid (e.g., coordinates out of range)
         '400':
           description: Invalid input
+    
+    # ==========================================
+    # METHOD: GET (Alternative using query parameters)
+    # ==========================================
+    # DEFINITION: GET method for encoding with data in URL
+    # MEANING: Same functionality as POST, but parameters in URL
+    # USAGE: When you want bookmarkable URLs or simple testing
+    # ADVANTAGE: Bookmarkable, easier to share, visible in browser
+    # DISADVANTAGE: Not secure, URL length limits
+    # ANALOGY: Reading order written on public whiteboard vs sealed envelope
     get:
       summary: Encode latitude and longitude into DIGIPIN
+      
+      # =========================================
+      # QUERY PARAMETERS
+      # =========================================
+      # DEFINITION: Parameters passed in the URL after ?
+      # MEANING: Alternative way to send coordinates (instead of request body)
+      # EXAMPLE: GET /api/digipin/encode?latitude=28.7041&longitude=77.1025
       parameters:
+        # Parameter 1: Latitude
+        # LOCATION: In URL query string
+        # REQUIRED: Yes (client must provide)
         - in: query
           name: latitude
           required: true
           schema:
             type: number
+        # Parameter 2: Longitude
+        # LOCATION: In URL query string
+        # REQUIRED: Yes (client must provide)
         - in: query
           name: longitude
           required: true
           schema:
             type: number
+      
+      # Same responses as POST method
       responses:
         '200':
           description: Successfully encoded DIGIPIN
@@ -59,9 +216,23 @@ paths:
         '400':
           description: Invalid input
 
+  # ==========================================
+  # ENDPOINT: /digipin/decode
+  # ==========================================
+  # PURPOSE: Convert DIGIPIN code back to GPS coordinates
+  # TYPICAL USE: "I have DIGIPIN code FK32-43QJ79, what are the coordinates?"
+  # RESPONSE: {latitude: 28.704100, longitude: 77.102456}
+  # ANALOGY: Reverse lookup - given postal code, find the address
   /digipin/decode:
+    
+    # ==========================================
+    # METHOD: POST (Sending data in body)
+    # ==========================================
+    # DEFINITION: POST method for decoding with data in request body
+    # MEANING: More secure method for sending DIGIPIN code
     post:
       summary: Decode DIGIPIN to coordinates
+      
       requestBody:
         required: true
         content:
@@ -69,9 +240,16 @@ paths:
             schema:
               type: object
               properties:
+                # Field: DIGIPIN Code (required)
+                # DEFINITION: The 10-character code to decode
+                # FORMAT: Like "FK32-43QJ79" (with or without hyphens)
+                # MEANING: The location code that will be converted to lat/lon
                 digipin:
                   type: string
+      
       responses:
+        # Success Response (HTTP 200 OK)
+        # MEANING: DIGIPIN successfully decoded to coordinates
         '200':
           description: Successfully decoded DIGIPIN
           content:
@@ -79,20 +257,41 @@ paths:
               schema:
                 type: object
                 properties:
+                  # Returned Latitude
+                  # MEANING: North-South position of the decoded location
+                  # PRECISION: 6 decimal places (~10cm accurate)
                   latitude:
                     type: number
+                  # Returned Longitude
+                  # MEANING: East-West position of the decoded location
+                  # PRECISION: 6 decimal places (~10cm accurate)
                   longitude:
                     type: number
+        # Error Response (HTTP 400 Bad Request)
+        # MEANING: DIGIPIN code was invalid or unrecognizable
         '400':
           description: Invalid DIGIPIN
+    
+    # ==========================================
+    # METHOD: GET (Alternative using query parameters)
+    # ==========================================
+    # DEFINITION: GET method for decoding with data in URL
+    # MEANING: Same functionality as POST, but parameters in URL
     get:
       summary: Decode DIGIPIN to coordinates
+      
       parameters:
+        # Parameter: DIGIPIN Code
+        # LOCATION: In URL query string
+        # REQUIRED: Yes (client must provide)
+        # EXAMPLE: GET /api/digipin/decode?digipin=FK32-43QJ79
         - in: query
           name: digipin
           required: true
           schema:
             type: string
+      
+      # Same responses as POST method
       responses:
         '200':
           description: Successfully decoded DIGIPIN
@@ -107,3 +306,99 @@ paths:
                     type: number
         '400':
           description: Invalid DIGIPIN
+
+# ==========================================
+# HOW TO USE THIS SWAGGER FILE
+# ==========================================
+#
+# 1. VIEWING IN BROWSER:
+#    - Run: npm start
+#    - Open: http://localhost:5000/api-docs
+#    - Swagger UI displays this specification visually
+#
+# 2. TESTING ENDPOINTS:
+#    In Swagger UI on /api-docs page:
+#    - Click "Try it out" button next to endpoint
+#    - Fill in parameters or request body
+#    - Click "Execute"
+#    - See actual request and response
+#
+# 3. EXAMPLES:
+#
+#    POST /api/digipin/encode
+#    Request Body:
+#      {
+#        "latitude": 28.7041,
+#        "longitude": 77.1025
+#      }
+#    Expected Response:
+#      {
+#        "digipin": "FK32-43QJ79"
+#      }
+#
+#    GET /api/digipin/encode?latitude=28.7041&longitude=77.1025
+#    Expected Response:
+#      {
+#        "digipin": "FK32-43QJ79"
+#      }
+#
+#    POST /api/digipin/decode
+#    Request Body:
+#      {
+#        "digipin": "FK32-43QJ79"
+#      }
+#    Expected Response:
+#      {
+#        "latitude": "28.704100",
+#        "longitude": "77.102456"
+#      }
+#
+#    GET /api/digipin/decode?digipin=FK32-43QJ79
+#    Expected Response:
+#      {
+#        "latitude": "28.704100",
+#        "longitude": "77.102456"
+#      }
+#
+# ==========================================
+# KEY CONCEPTS
+# ==========================================
+#
+# OPENAPI/SWAGGER: Standard format for API documentation
+#   - Machine-readable API specifications
+#   - Auto-generates interactive UI
+#   - Enables code generation tools
+#   - Improves API discoverability
+#
+# YAML FORMAT: Data serialization format (this file type)
+#   - Human-friendly, readable
+#   - Hierarchical (indentation-based)
+#   - Used for configuration files
+#   - Comments start with #
+#
+# HTTP METHODS:
+#   - GET: Retrieve data (parameters in URL)
+#   - POST: Send data (parameters in body)
+#   - PUT: Update data
+#   - DELETE: Remove data
+#
+# HTTP STATUS CODES:
+#   - 200: Success (OK)
+#   - 201: Created
+#   - 400: Bad Request (client error)
+#   - 401: Unauthorized
+#   - 404: Not Found
+#   - 500: Server Error
+#
+# CONTENT TYPE:
+#   - application/json: JSON data format
+#   - application/xml: XML data format
+#   - text/plain: Plain text
+#
+# SCHEMA: Blueprint describing data structure
+#   - type: object = has properties
+#   - type: string = text value
+#   - type: number = numeric value
+#   - required: true = must be provided
+#
+openapi: 3.0.0
